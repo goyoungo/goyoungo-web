@@ -3606,12 +3606,165 @@ body[data-admin-modal-open="true"] {
     gap: 10px;
 }
 
-.restaurant-filters label:not(.filter-check) {
+.restaurant-filters > label:not(.filter-check) {
     display: grid;
     gap: 7px;
     color: var(--muted);
     font-size: 12px;
     font-weight: 700;
+}
+
+.restaurant-category-filter {
+    min-width: 0;
+    display: grid;
+    gap: 7px;
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.restaurant-category-dropdown {
+    position: relative;
+    min-width: 0;
+}
+
+.restaurant-category-dropdown > summary {
+    min-height: 42px;
+    padding: 8px 11px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-2);
+    color: var(--text);
+    list-style: none;
+    cursor: pointer;
+}
+
+.restaurant-category-dropdown > summary::-webkit-details-marker { display: none; }
+.restaurant-category-dropdown > summary::marker { content: ""; }
+.restaurant-category-dropdown > summary > span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.restaurant-category-dropdown > summary svg { flex: none; }
+.restaurant-category-dropdown[open] > summary svg { transform: rotate(180deg); }
+
+.restaurant-category-panel {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 6px);
+    left: 0;
+    width: max(100%, 18rem);
+    max-width: min(22rem, calc(100vw - 56px));
+    max-height: min(28rem, 60vh);
+    margin: 0;
+    padding: 12px;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    gap: 8px;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow);
+}
+
+.restaurant-category-panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.restaurant-category-options {
+    min-height: 0;
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+}
+
+.restaurant-category-option,
+.restaurant-category-all {
+    min-height: 40px;
+    max-width: 100%;
+    padding: 8px 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.4;
+    cursor: pointer;
+}
+
+.restaurant-category-option { min-height: 44px; }
+.restaurant-category-all { border-color: var(--line); }
+
+.restaurant-category-option input {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+    margin: 0;
+    accent-color: var(--accent);
+}
+
+.restaurant-category-option:has(input:checked),
+.restaurant-category-all[aria-pressed="true"],
+.restaurant-category-dropdown:has(input:checked) > summary {
+    border-color: #c4401e;
+    background: #fff0e5;
+    color: #7c2d12;
+}
+
+html[data-theme="dark"] .restaurant-category-option:has(input:checked),
+html[data-theme="dark"] .restaurant-category-all[aria-pressed="true"],
+html[data-theme="dark"] .restaurant-category-dropdown:has(input:checked) > summary {
+    border-color: #ff9a6d;
+    background: #703115;
+    color: #ffeedb;
+}
+
+.restaurant-category-option:focus-within,
+.restaurant-category-all:focus-visible,
+.restaurant-category-dropdown > summary:focus-visible,
+.restaurant-category-done:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 3px;
+}
+
+.restaurant-category-panel > p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.restaurant-category-done {
+    width: 100%;
+    min-height: 42px;
+    margin: 0;
+    padding: 8px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
 }
 
 .restaurant-filters select {

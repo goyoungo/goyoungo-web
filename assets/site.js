@@ -26,6 +26,7 @@
     var voteControlsBound = false;
     var voteAuthBound = false;
     var rankingControlsBound = false;
+    var categoryDropdownControlsBound = false;
     var localPreview = ["localhost", "127.0.0.1"].includes(window.location.hostname) &&
         new URLSearchParams(window.location.search).has("preview");
 
@@ -1483,6 +1484,39 @@
         ].join("");
     }
 
+    function restaurantCategoryFiltersHtml() {
+        var categories = [
+            ["korean", "한식"], ["meat", "고기·구이"], ["noodles", "면·분식"],
+            ["chinese", "중식"], ["chicken", "치킨·피자"], ["cafe", "카페·디저트"],
+            ["world", "일식·양식·세계음식"], ["pub", "술·야식"], ["other", "기타"]
+        ];
+        return [
+            '<div class="restaurant-category-filter" data-no-page-edit><span id="venueCategoryLabel">음식 종류</span>',
+            '<details id="venueCategory" class="restaurant-category-dropdown">',
+            '<summary aria-labelledby="venueCategoryLabel venueCategorySummary" aria-controls="venueCategoryOptions">',
+            '<span id="venueCategorySummary">전체 음식</span>',
+            '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary>',
+            '<fieldset id="venueCategoryOptions" class="restaurant-category-panel" aria-describedby="venueCategoryHelp">',
+            '<legend class="visually-hidden">음식 종류 여러 개 선택</legend>',
+            '<div class="restaurant-category-panel-head"><span>여러 개 선택 가능</span>',
+            '<button class="restaurant-category-all" type="button" data-category-all aria-pressed="true">전체 음식</button></div>',
+            '<div class="restaurant-category-options">',
+            categories.map(function (category) {
+                return '<label class="restaurant-category-option"><input type="checkbox" name="venueCategory" value="' + category[0] + '"><span>' + category[1] + '</span></label>';
+            }).join(""),
+            '</div><p id="venueCategoryHelp">선택한 종류 중 하나에 해당하는 맛집을 보여줘요. 선택하지 않으면 전체 음식이 표시됩니다.</p>',
+            '<button class="restaurant-category-done" type="button" data-category-close>선택 완료</button>',
+            '</fieldset></details></div>'
+        ].join("");
+    }
+
+    function clearRestaurantCategories() {
+        var category = document.getElementById("venueCategory");
+        if (category) category.querySelectorAll('input[name="venueCategory"]').forEach(function (input) {
+            input.checked = false;
+        });
+    }
+
     function restaurantFilterState() {
         var input = document.getElementById("venueSearch");
         var category = document.getElementById("venueCategory");
@@ -1491,7 +1525,7 @@
         var hours = document.getElementById("venueHours");
         return {
             query: input ? input.value.trim().toLocaleLowerCase("ko-KR") : "",
-            category: category ? category.value : "all",
+            categories: category ? Array.from(category.querySelectorAll('input[name="venueCategory"]:checked')).map(function (input) { return input.value; }) : [],
             status: status ? status.value : "all",
             distance: distance ? distance.value : "all",
             hoursOnly: Boolean(hours && hours.checked)
@@ -1501,7 +1535,7 @@
     function restaurantMatchesFilters(item, page, state) {
         var status = restaurantSectionId(page, item.id) === "closed" ? "closed" : "open";
         if (state.query && !restaurantSearchText(item).includes(state.query)) return false;
-        if (state.category !== "all" && restaurantCategory(item) !== state.category) return false;
+        if (state.categories.length && state.categories.indexOf(restaurantCategory(item)) === -1) return false;
         if (state.status !== "all" && status !== state.status) return false;
         if (state.hoursOnly && !item.hours) return false;
         if (state.distance !== "all") {
@@ -1511,9 +1545,9 @@
         return true;
     }
 
-    function filteredRestaurantItems() {
+    function filteredRestaurantItems(state) {
         if (!currentRestaurantPage) return [];
-        var state = restaurantFilterState();
+        state = state || restaurantFilterState();
         return restaurantItems(currentRestaurantPage).filter(function (item) {
             return restaurantMatchesFilters(item, currentRestaurantPage, state);
         });
@@ -1545,7 +1579,20 @@
         var noResults = document.getElementById("searchEmpty");
         if (!input || !result) return;
 
-        var items = filteredRestaurantItems();
+        var state = restaurantFilterState();
+        var categoryAll = root.querySelector("[data-category-all]");
+        if (categoryAll) categoryAll.setAttribute("aria-pressed", state.categories.length ? "false" : "true");
+        var categorySummary = document.getElementById("venueCategorySummary");
+        if (categorySummary) {
+            var selectedLabels = Array.from(root.querySelectorAll('#venueCategory input[name="venueCategory"]:checked')).map(function (input) {
+                return input.parentElement.querySelector("span").textContent;
+            });
+            categorySummary.textContent = selectedLabels.length
+                ? selectedLabels[0] + (selectedLabels.length > 1 ? " 외 " + (selectedLabels.length - 1) + "개" : "")
+                : "전체 음식";
+            categorySummary.parentElement.title = selectedLabels.length ? selectedLabels.join(", ") : "전체 음식";
+        }
+        var items = filteredRestaurantItems(state);
         var matchedIds = new Set(items.map(function (item) { return item.id; }));
 
         root.querySelectorAll("[data-venue]").forEach(function (element) {
@@ -1567,12 +1614,11 @@
 
     function resetRestaurantFilters(total) {
         var input = document.getElementById("venueSearch");
-        var category = document.getElementById("venueCategory");
         var status = document.getElementById("venueStatus");
         var distance = document.getElementById("venueDistance");
         var hours = document.getElementById("venueHours");
         if (input) input.value = "";
-        if (category) category.value = "all";
+        clearRestaurantCategories();
         if (status) status.value = "all";
         if (distance) distance.value = "all";
         if (hours) hours.checked = false;
@@ -1640,6 +1686,34 @@
         });
         var reset = root.querySelector("[data-filter-reset]");
         if (reset) reset.addEventListener("click", function () { resetRestaurantFilters(total); });
+        var categoryAll = root.querySelector("[data-category-all]");
+        if (categoryAll) categoryAll.addEventListener("click", function () {
+            clearRestaurantCategories();
+            applyRestaurantFilters(total);
+        });
+        var categoryMenu = document.getElementById("venueCategory");
+        var categoryClose = root.querySelector("[data-category-close]");
+        if (categoryClose) categoryClose.addEventListener("click", function () {
+            categoryMenu.open = false;
+            categoryMenu.querySelector("summary").focus();
+        });
+        if (categoryMenu) categoryMenu.addEventListener("focusout", function (event) {
+            if (event.relatedTarget && !categoryMenu.contains(event.relatedTarget)) categoryMenu.open = false;
+        });
+        if (!categoryDropdownControlsBound) {
+            categoryDropdownControlsBound = true;
+            document.addEventListener("click", function (event) {
+                var menu = document.getElementById("venueCategory");
+                if (menu && menu.open && !menu.contains(event.target)) menu.open = false;
+            });
+            document.addEventListener("keydown", function (event) {
+                var menu = document.getElementById("venueCategory");
+                if (event.key !== "Escape" || !menu || !menu.open) return;
+                menu.open = false;
+                menu.querySelector("summary").focus();
+                event.preventDefault();
+            });
+        }
         var random = root.querySelector("[data-random-pick]");
         if (random) random.addEventListener("click", pickRandomRestaurant);
         var randomResult = root.querySelector("[data-random-result]");
@@ -1695,7 +1769,7 @@
             '<div class="result-count" id="resultCount" role="status" aria-live="polite"><strong>' +
                 total + "</strong> / " + total + "곳</div></div>",
             '<div class="restaurant-filters">',
-            '<label>음식 종류<select id="venueCategory"><option value="all">전체 음식</option><option value="korean">한식</option><option value="meat">고기·구이</option><option value="noodles">면·분식</option><option value="chinese">중식</option><option value="chicken">치킨·피자</option><option value="cafe">카페·디저트</option><option value="world">일식·양식·세계음식</option><option value="pub">술·야식</option><option value="other">기타</option></select></label>',
+            restaurantCategoryFiltersHtml(),
             '<label>운영 상태<select id="venueStatus"><option value="all">전체 상태</option><option value="open">운영 중</option><option value="closed">폐업</option></select></label>',
             '<label>리조트에서 거리<select id="venueDistance"><option value="all">전체 거리</option><option value="10">차량 10분 이내</option><option value="20">차량 20분 이내</option><option value="30">차량 30분 이내</option></select></label>',
             '<label class="filter-check"><input id="venueHours" type="checkbox"><span>영업시간 정보 있음</span></label>',
