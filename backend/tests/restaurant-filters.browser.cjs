@@ -12,12 +12,16 @@ const { chromium } = require(process.env.GOYOUNGO_PLAYWRIGHT_ROOT || "playwright
     const sections = [
         { id: "open", title: "운영중", items: [
             item("korean-open", "든든 국밥", ["국밥"], 8),
-            item("meat-open", "든든 숯불구이", ["삼겹살"], 12),
+            item("meat-open", "든든 숯불구이", ["삼겹살", "냉면"], 12),
             item("cafe-open", "산책 카페", ["라떼"], 7),
             item("cafe-far", "하늘 카페", ["커피"], 25, ""),
-            item("world-open", "스시집", ["초밥"], 10),
+            item("japanese-open", "스시집", ["초밥", "우동"], 10),
             item("other-open", "식당", [], 15),
-            item("chinese-open", "중화반점", ["짜장"], 20)
+            item("chinese-open", "중화반점", ["짜장면"], 20),
+            item("western-open", "파스타집", ["파스타"], 16),
+            item("world-open", "베트남 식당", ["쌀국수"], 18),
+            item("snack-open", "분식집", ["김밥", "라면"], 18),
+            item("pub-open", "눈꽃 호프", ["생맥주"], 9)
         ] },
         { id: "closed", title: "폐업", items: [item("korean-closed", "옛 해장국", ["해장국"], 5, "")] }
     ];
@@ -88,17 +92,18 @@ const { chromium } = require(process.env.GOYOUNGO_PLAYWRIGHT_ROOT || "playwright
     try {
         await page.goto(base + "/snowbro/welpark-restaurants.html", { waitUntil: "domcontentloaded" });
         await summary.waitFor();
-        assert.equal(await page.locator('#venueCategory input[type="checkbox"]').count(), 9);
+        assert.equal(await page.locator('#venueCategory input[type="checkbox"]').count(), 11);
         assert.equal(await all.getAttribute("aria-pressed"), "true");
         assert.equal(await menu.evaluate(element => element.open), false);
         assert.equal(await page.locator(".restaurant-category-panel").isVisible(), false);
         assert.equal(await page.locator("#venueCategorySummary").innerText(), "전체 음식");
         await matches(sections.flatMap(section => section.items.map(item => item.id)));
+        assert.deepEqual((await page.locator('tbody [data-venue="meat-open"]').getAttribute("data-categories")).split(" "), ["korean", "meat", "noodles"]);
 
         await selectCategory("korean");
-        await matches(["korean-open", "korean-closed"]);
+        await matches(["korean-open", "meat-open", "snack-open", "korean-closed"]);
         await selectCategory("cafe");
-        await matches(["korean-open", "korean-closed", "cafe-open", "cafe-far"]);
+        await matches(["korean-open", "meat-open", "snack-open", "korean-closed", "cafe-open", "cafe-far"]);
         assert.equal(await all.getAttribute("aria-pressed"), "false");
         assert.equal(await menu.evaluate(element => element.open), true);
         assert.equal(await page.locator("#venueCategorySummary").innerText(), "한식 외 1개");
@@ -154,14 +159,36 @@ const { chromium } = require(process.env.GOYOUNGO_PLAYWRIGHT_ROOT || "playwright
         await page.locator(".restaurant-finder").screenshot({ path: path.join(repo, ".qa-artifacts/category-desktop-dark.png") });
 
         await selectAll();
+        await selectCategory("japanese");
+        await matches(["japanese-open"]);
+        await selectCategory("western");
+        await matches(["japanese-open", "western-open"]);
+        await selectAll();
+        await selectCategory("world");
+        await matches(["world-open"]);
+        await selectAll();
+        await selectCategory("noodles");
+        const noodleIds = ["meat-open", "japanese-open", "chinese-open", "western-open", "world-open", "snack-open"];
+        await matches(noodleIds);
+        await selectCategory("meat");
+        await matches(noodleIds);
+        await selectAll();
+        await selectCategory("snack");
+        await matches(["snack-open"]);
+        await selectAll();
+        await selectCategory("pub");
+        await matches(["pub-open"]);
+
+        await selectAll();
         await check("korean").focus();
         await page.keyboard.press("Space");
         assert.equal(await check("korean").isChecked(), true);
-        await matches(["korean-open", "korean-closed"]);
+        await matches(["korean-open", "meat-open", "snack-open", "korean-closed"]);
         await page.locator("#venueStatus").selectOption("closed");
         await matches(["korean-closed"]);
         assert.equal(await page.locator("[data-random-pick]").isDisabled(), true);
         await page.locator("#venueStatus").selectOption("open");
+        await page.locator("#venueSearch").fill("국밥");
         await page.locator("[data-random-pick]").click();
         assert.equal(await page.locator("[data-random-result]").getAttribute("data-random-venue"), "korean-open");
         await selectCategory("korean", false);
@@ -190,6 +217,6 @@ const { chromium } = require(process.env.GOYOUNGO_PLAYWRIGHT_ROOT || "playwright
         assert.equal(await menu.evaluate(element => element.open), false);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         assert.deepEqual(errors, []);
-        console.log(JSON.stringify({ result: "MULTI_CATEGORY_DROPDOWN_OK", unionFiltering: true, otherFiltersIntersect: true, categoryOnlyAndFullReset: true, randomRespectsSelection: true, summaryAndDropdownDismissal: true, keyboard: true, lightDarkContrast: true, mobileWidths: [390, 320], consoleErrors: 0 }));
+        console.log(JSON.stringify({ result: "MULTI_TAG_RESTAURANTS_OK", overlappingMembership: true, separateCuisineAndFoodTypes: true, noDuplicateResults: true, unionFiltering: true, otherFiltersIntersect: true, categoryOnlyAndFullReset: true, randomRespectsSelection: true, summaryAndDropdownDismissal: true, keyboard: true, lightDarkContrast: true, mobileWidths: [390, 320], consoleErrors: 0 }));
     } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1410,23 +1410,14 @@
         });
     }
 
-    function restaurantCategory(item) {
-        var text = restaurantSearchText(item);
-        if (/(카페|커피|베이커리|디저트|도넛|라떼|빵|케이크|빙수|젤라또)/.test(text)) return "cafe";
-        if (/(중식|중국|짜장|짬뽕|마라|탕수|깐풍|양꼬치)/.test(text)) return "chinese";
-        if (/(치킨|닭강정|피자|햄버거|버거)/.test(text)) return "chicken";
-        if (/(고기|갈비|삼겹|한우|소고기|불고기|곱창|막창|닭갈비|오리|보쌈|족발|구이)/.test(text)) return "meat";
-        if (/(분식|떡볶이|라면|라볶이|국수|냉면|막국수|칼국수|만두|수제비|메밀|돈까스|돈가스)/.test(text)) return "noodles";
-        if (/(일식|초밥|스시|횟집|회 |우동|돈카츠|파스타|양식|베트남|태국)/.test(text)) return "world";
-        if (/(술집|포차|호프|막걸리|이자카야|펍|야식)/.test(text)) return "pub";
-        if (/(한식|국밥|해장국|찌개|전골|백반|쌈밥|생선|두부|곰탕|설렁탕|순두부|산채|감자탕)/.test(text)) return "korean";
-        return "other";
+    function restaurantCategories(item) {
+        return window.GoyoungoRestaurantTaxonomy.classify(item);
     }
 
     function restaurantDataAttributes(item, sectionId) {
         return ' data-venue="' + esc(item.id) + '"' +
             ' data-search="' + esc(restaurantSearchText(item)) + '"' +
-            ' data-category="' + restaurantCategory(item) + '"' +
+            ' data-categories="' + restaurantCategories(item).join(" ") + '"' +
             ' data-status="' + (sectionId === "closed" ? "closed" : "open") + '"' +
             ' data-drive-minutes="' + esc(item.driveMinutes == null ? "" : item.driveMinutes) + '"' +
             ' data-has-hours="' + (item.hours ? "true" : "false") + '"';
@@ -1485,11 +1476,7 @@
     }
 
     function restaurantCategoryFiltersHtml() {
-        var categories = [
-            ["korean", "한식"], ["meat", "고기·구이"], ["noodles", "면·분식"],
-            ["chinese", "중식"], ["chicken", "치킨·피자"], ["cafe", "카페·디저트"],
-            ["world", "일식·양식·세계음식"], ["pub", "술·야식"], ["other", "기타"]
-        ];
+        var categories = window.GoyoungoRestaurantTaxonomy.categories;
         return [
             '<div class="restaurant-category-filter" data-no-page-edit><span id="venueCategoryLabel">음식 종류</span>',
             '<details id="venueCategory" class="restaurant-category-dropdown">',
@@ -1502,9 +1489,9 @@
             '<button class="restaurant-category-all" type="button" data-category-all aria-pressed="true">전체 음식</button></div>',
             '<div class="restaurant-category-options">',
             categories.map(function (category) {
-                return '<label class="restaurant-category-option"><input type="checkbox" name="venueCategory" value="' + category[0] + '"><span>' + category[1] + '</span></label>';
+                return '<label class="restaurant-category-option"><input type="checkbox" name="venueCategory" value="' + category.id + '"><span>' + category.label + '</span></label>';
             }).join(""),
-            '</div><p id="venueCategoryHelp">선택한 종류 중 하나에 해당하는 맛집을 보여줘요. 선택하지 않으면 전체 음식이 표시됩니다.</p>',
+            '</div><p id="venueCategoryHelp">업체명·대표 메뉴로 자동 분류합니다. 한 가게가 여러 종류에 포함될 수 있으며, 선택한 종류 중 하나에 해당하면 표시합니다.</p>',
             '<button class="restaurant-category-done" type="button" data-category-close>선택 완료</button>',
             '</fieldset></details></div>'
         ].join("");
@@ -1535,7 +1522,9 @@
     function restaurantMatchesFilters(item, page, state) {
         var status = restaurantSectionId(page, item.id) === "closed" ? "closed" : "open";
         if (state.query && !restaurantSearchText(item).includes(state.query)) return false;
-        if (state.categories.length && state.categories.indexOf(restaurantCategory(item)) === -1) return false;
+        if (state.categories.length && !restaurantCategories(item).some(function (category) {
+            return state.categories.indexOf(category) !== -1;
+        })) return false;
         if (state.status !== "all" && status !== state.status) return false;
         if (state.hoursOnly && !item.hours) return false;
         if (state.distance !== "all") {
