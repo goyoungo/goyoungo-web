@@ -26,7 +26,7 @@ const { chromium } = require(process.env.GOYOUNGO_PLAYWRIGHT_ROOT || "playwright
         { id: "closed", title: "폐업", items: [item("korean-closed", "옛 해장국", ["해장국"], 5, "")] }
     ];
     const browser = await chromium.launch({ headless: true, ...(process.env.GOYOUNGO_CHROMIUM_PATH ? { executablePath: process.env.GOYOUNGO_CHROMIUM_PATH } : {}) });
-    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, hasTouch: true });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.route("**/*", async route => {
@@ -100,9 +100,22 @@ const { chromium } = require(process.env.GOYOUNGO_PLAYWRIGHT_ROOT || "playwright
         await matches(sections.flatMap(section => section.items.map(item => item.id)));
         assert.deepEqual((await page.locator('tbody [data-venue="meat-open"]').getAttribute("data-categories")).split(" "), ["korean", "meat", "noodles"]);
 
-        await selectCategory("korean");
+        await openCategories();
+        await page.locator('label.restaurant-category-option:has(input[value="korean"]) span').click();
+        assert.equal(await check("korean").isChecked(), true, "Clicking category text must toggle its checkbox");
+        assert.equal(await menu.evaluate(element => element.open), true, "Clicking category text must keep the dropdown open");
+        await page.locator('label.restaurant-category-option:has(input[value="korean"]) span').click();
+        assert.equal(await check("korean").isChecked(), false, "Clicking selected text must uncheck it exactly once");
+        assert.equal(await menu.evaluate(element => element.open), true);
+        const koreanLabel = page.locator('label.restaurant-category-option:has(input[value="korean"])');
+        const bounds = await koreanLabel.boundingBox();
+        await koreanLabel.click({ position: { x: bounds.width - 12, y: bounds.height / 2 } });
+        assert.equal(await check("korean").isChecked(), true, "Clicking category padding must also toggle its checkbox");
+        assert.equal(await menu.evaluate(element => element.open), true);
         await matches(["korean-open", "meat-open", "snack-open", "korean-closed"]);
-        await selectCategory("cafe");
+        await page.locator('label.restaurant-category-option:has(input[value="cafe"]) span').click();
+        assert.equal(await check("cafe").isChecked(), true);
+        assert.equal(await menu.evaluate(element => element.open), true);
         await matches(["korean-open", "meat-open", "snack-open", "korean-closed", "cafe-open", "cafe-far"]);
         assert.equal(await all.getAttribute("aria-pressed"), "false");
         assert.equal(await menu.evaluate(element => element.open), true);
@@ -196,8 +209,13 @@ const { chromium } = require(process.env.GOYOUNGO_PLAYWRIGHT_ROOT || "playwright
 
         await reset.click();
         await page.setViewportSize({ width: 390, height: 844 });
-        await selectCategory("chinese");
-        await selectCategory("cafe");
+        await openCategories();
+        await page.locator('label.restaurant-category-option:has(input[value="chinese"]) span').tap();
+        assert.equal(await check("chinese").isChecked(), true);
+        assert.equal(await menu.evaluate(element => element.open), true);
+        await page.locator('label.restaurant-category-option:has(input[value="cafe"]) span').tap();
+        assert.equal(await check("cafe").isChecked(), true);
+        assert.equal(await menu.evaluate(element => element.open), true);
         await matches(["chinese-open", "cafe-open", "cafe-far"]);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         assert.ok(await page.locator("[data-category-close]").evaluate(button => {
@@ -214,9 +232,10 @@ const { chromium } = require(process.env.GOYOUNGO_PLAYWRIGHT_ROOT || "playwright
         await openCategories();
         await page.locator("[data-category-close]").focus();
         await page.keyboard.press("Tab");
+        await page.waitForFunction(() => !document.getElementById("venueCategory").open);
         assert.equal(await menu.evaluate(element => element.open), false);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         assert.deepEqual(errors, []);
-        console.log(JSON.stringify({ result: "MULTI_TAG_RESTAURANTS_OK", overlappingMembership: true, separateCuisineAndFoodTypes: true, noDuplicateResults: true, unionFiltering: true, otherFiltersIntersect: true, categoryOnlyAndFullReset: true, randomRespectsSelection: true, summaryAndDropdownDismissal: true, keyboard: true, lightDarkContrast: true, mobileWidths: [390, 320], consoleErrors: 0 }));
+        console.log(JSON.stringify({ result: "MULTI_TAG_RESTAURANTS_OK", textAndPaddingClick: true, textTouch: true, overlappingMembership: true, separateCuisineAndFoodTypes: true, noDuplicateResults: true, unionFiltering: true, otherFiltersIntersect: true, categoryOnlyAndFullReset: true, randomRespectsSelection: true, summaryAndDropdownDismissal: true, keyboard: true, lightDarkContrast: true, mobileWidths: [390, 320], consoleErrors: 0 }));
     } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

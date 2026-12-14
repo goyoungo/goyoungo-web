@@ -1537,7 +1537,7 @@
             '<button class="restaurant-category-all" type="button" data-category-all aria-pressed="true">전체 음식</button></div>',
             '<div class="restaurant-category-options">',
             categories.map(function (category) {
-                return '<label class="restaurant-category-option"><input type="checkbox" name="venueCategory" value="' + category.id + '"><span>' + category.label + '</span></label>';
+                return '<label class="restaurant-category-option" for="venueCategory-' + category.id + '"><input id="venueCategory-' + category.id + '" type="checkbox" name="venueCategory" value="' + category.id + '"><span>' + category.label + '</span></label>';
             }).join(""),
             '</div><p id="venueCategoryHelp">관리자가 지정한 음식 종류를 우선 적용하며, 미지정 가게는 업체명·대표 메뉴로 자동 분류합니다. 선택한 종류 중 하나에 해당하면 표시합니다.</p>',
             '<button class="restaurant-category-done" type="button" data-category-close>선택 완료</button>',
@@ -1734,8 +1734,13 @@
             categoryMenu.open = false;
             categoryMenu.querySelector("summary").focus();
         });
-        if (categoryMenu) categoryMenu.addEventListener("focusout", function (event) {
-            if (event.relatedTarget && !categoryMenu.contains(event.relatedTarget)) categoryMenu.open = false;
+        if (categoryMenu) categoryMenu.addEventListener("keydown", function (event) {
+            if (event.key !== "Tab") return;
+            // Label clicks briefly move focus before activating their checkbox.
+            // Only keyboard navigation out of the menu should dismiss it here.
+            window.setTimeout(function () {
+                if (!categoryMenu.contains(document.activeElement)) categoryMenu.open = false;
+            }, 0);
         });
         if (!categoryDropdownControlsBound) {
             categoryDropdownControlsBound = true;
