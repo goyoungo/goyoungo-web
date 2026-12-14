@@ -16,6 +16,9 @@
 - `GET /votes?venueIds=<id,id,...>`: 공개 집계 조회. 로그인 토큰이 있으면 현재 계정의 선택도 반환합니다.
 - `PUT /votes/{venueId}`: 로그인 계정의 평가 저장. 본문 `choice`는 `recommend`, `not_recommend`, `null` 중 하나입니다.
 - `GET /page-overrides?pagePath=<path>`: 공개 페이지 콘텐츠 수정값 조회
+- `GET /restaurant-overrides?venueIds=<id,id,...>`: 공개 맛집 수정값 조회. 관리자 지정 음식 분류도 포함합니다.
+- `PUT /admin/restaurants/{venueId}`: 관리자 맛집 정보 저장. `fields.foodCategories`는 허용된 음식 종류 ID의 비어 있지 않은 배열(복수 선택) 또는 `null`(자동 분류)입니다. 중복은 제거하며 알 수 없는 값은 거부합니다.
+- `GET /admin/restaurants/{venueId}/history`: 관리자 맛집 변경 이력 조회 및 기존 저장 경로의 `restoreRevision`으로 복원
 - `PUT /admin/pages`: 관리자 카카오 계정의 페이지 글자·링크 수정 저장
 - `GET /admin/pages/history?pagePath=<path>`: 관리자 변경 이력 조회
 - `GET /admin/tools/board-size`: 관리자만 보드 길이 계산기 코드를 조회. 비로그인 401·비관리자 403, `private, no-store` 응답.

@@ -17,6 +17,8 @@ function lambdaHarness(userId = "1", options = {}) {
     class GetObjectCommand { constructor(input) { this.input = input; } }
     class Command { constructor(input) { this.input = input; } }
     class GetCommand extends Command {}
+    class BatchGetCommand extends Command {}
+    class QueryCommand extends Command {}
     class TransactWriteCommand extends Command {}
     class S3Client {
         async send(command) {
@@ -37,6 +39,15 @@ function lambdaHarness(userId = "1", options = {}) {
             if (name === "@aws-sdk/lib-dynamodb") return {
                 DynamoDBDocumentClient: { from: () => ({ send: async command => {
                     if (command instanceof GetCommand) return { Item: records.get(command.input.Key.pk + "|" + command.input.Key.sk) };
+                    if (command instanceof BatchGetCommand) {
+                        const request = command.input.RequestItems["test-table"];
+                        return { Responses: { "test-table": request.Keys.map(key => records.get(key.pk + "|" + key.sk)).filter(Boolean) } };
+                    }
+                    if (command instanceof QueryCommand) {
+                        const values = Object.values(command.input.ExpressionAttributeValues);
+                        const prefix = values.find(value => typeof value === "string" && value.startsWith("VENUE#"));
+                        return { Items: Array.from(records.values()).filter(item => item.pk === prefix && item.sk.startsWith("AUDIT#")).sort((a, b) => b.sk.localeCompare(a.sk)) };
+                    }
                     if (command instanceof TransactWriteCommand) {
                         for (const operation of command.input.TransactItems) {
                             const item = operation.Put.Item;
@@ -45,7 +56,7 @@ function lambdaHarness(userId = "1", options = {}) {
                     }
                     return {};
                 } }) },
-                BatchGetCommand: Command, GetCommand, QueryCommand: Command, TransactWriteCommand
+                BatchGetCommand, GetCommand, QueryCommand, TransactWriteCommand
             };
             throw new Error("Unexpected import " + name);
         }

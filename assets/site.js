@@ -1203,6 +1203,26 @@
             esc(item.id) + '"' + (adminState.isAdmin ? "" : " hidden") + '>관리자 수정</button>';
     }
 
+    function adminFoodCategoriesHtml() {
+        return '<fieldset class="admin-form-wide admin-food-categories"><legend>음식 종류 (여러 개 선택 가능)</legend>' +
+            '<label class="admin-food-auto"><input type="checkbox" name="foodCategoriesAuto" checked>자동 분류 사용</label>' +
+            '<div class="admin-food-options">' + window.GoyoungoRestaurantTaxonomy.categories.map(function (category) {
+                return '<label><input type="checkbox" name="foodCategories" value="' + category.id + '"><span>' + esc(category.label) + '</span></label>';
+            }).join("") + '</div><p id="adminFoodCategoriesHelp">자동 분류를 끄면 선택한 종류로 고정됩니다. 자동 분류를 켜면 업체명·대표 메뉴를 기준으로 다시 분류합니다.</p></fieldset>';
+    }
+
+    function syncAdminFoodCategories(form) {
+        var automatic = form.elements.foodCategoriesAuto.checked;
+        var inferred = restaurantCategories({
+            name: form.elements.name.value,
+            menus: form.elements.menus.value.split(/\n|,/)
+        });
+        form.querySelectorAll('[name="foodCategories"]').forEach(function (input) {
+            input.disabled = automatic;
+            if (automatic) input.checked = inferred.indexOf(input.value) !== -1;
+        });
+    }
+
     function adminModalHtml() {
         return [
             '<div class="admin-modal" data-admin-modal hidden>',
@@ -1219,6 +1239,7 @@
             '<label>차량 이동(분)<input name="driveMinutes" type="number" min="0" max="300"></label>',
             '<label class="admin-form-wide">영업시간<textarea name="hours" maxlength="500"></textarea></label>',
             '<label class="admin-form-wide">대표 메뉴 (한 줄에 하나)<textarea name="menus" maxlength="1100"></textarea></label>',
+            adminFoodCategoriesHtml(),
             '<label class="admin-form-wide">메모<textarea name="note" maxlength="1000"></textarea></label>',
             '<label class="admin-form-wide">네이버 지도 링크<input name="naverUrl" type="url" maxlength="500" placeholder="https://map.naver.com/..."></label>',
             '</div>',
@@ -1273,6 +1294,12 @@
         form.elements.driveMinutes.value = item.driveMinutes == null ? "" : item.driveMinutes;
         form.elements.status.value = restaurantSectionId(currentRestaurantPage, item.id);
         form.elements.naverUrl.value = item.naverUrl || "";
+        form.elements.foodCategoriesAuto.checked = !Array.isArray(item.foodCategories);
+        var selectedCategories = restaurantCategories(item);
+        form.querySelectorAll('[name="foodCategories"]').forEach(function (input) {
+            input.checked = selectedCategories.indexOf(input.value) !== -1;
+        });
+        syncAdminFoodCategories(form);
         modal.querySelector("[data-admin-history-panel]").hidden = true;
         modal.hidden = false;
         document.body.dataset.adminModalOpen = "true";
@@ -1307,12 +1334,21 @@
         var menus = form.elements.menus.value.split(/\n|,/).map(function (menu) {
             return menu.trim();
         }).filter(Boolean).slice(0, 10);
+        var foodCategories = form.elements.foodCategoriesAuto.checked ? null : Array.from(form.querySelectorAll('[name="foodCategories"]:checked')).map(function (input) {
+            return input.value;
+        });
+        if (foodCategories && !foodCategories.length) {
+            setAdminStatus("음식 종류를 한 개 이상 선택하거나 자동 분류를 켜 주세요.", true);
+            form.querySelector('[name="foodCategories"]').focus();
+            return;
+        }
         var fields = {
             name: form.elements.name.value,
             address: form.elements.address.value,
             phone: form.elements.phone.value,
             hours: form.elements.hours.value,
             menus: menus,
+            foodCategories: foodCategories,
             note: form.elements.note.value,
             driveMinutes: form.elements.driveMinutes.value === "" ? null : Number(form.elements.driveMinutes.value),
             status: form.elements.status.value,
@@ -1363,7 +1399,9 @@
             var payload = await fetchJson("/admin/restaurants/" + encodeURIComponent(venueId), adminRequestOptions({
                 restoreRevision: revision
             }));
-            applyRestaurantOverride(currentRestaurantPage, venueId, payload.fields || {});
+            var restoredFields = payload.fields || {};
+            if (!Object.prototype.hasOwnProperty.call(restoredFields, "foodCategories")) restoredFields.foodCategories = null;
+            applyRestaurantOverride(currentRestaurantPage, venueId, restoredFields);
             updateOperatingCount(currentRestaurantPage);
             closeAdminModal();
             renderRestaurants(currentRestaurantPage);
@@ -1377,6 +1415,16 @@
     function bindAdminControls() {
         if (adminControlsBound) return;
         adminControlsBound = true;
+        root.addEventListener("change", function (event) {
+            if (event.target.name !== "foodCategoriesAuto") return;
+            var form = event.target.closest("[data-admin-form]");
+            if (form) syncAdminFoodCategories(form);
+        });
+        root.addEventListener("input", function (event) {
+            if (["name", "menus"].indexOf(event.target.name) === -1) return;
+            var form = event.target.closest("[data-admin-form]");
+            if (form && form.elements.foodCategoriesAuto.checked) syncAdminFoodCategories(form);
+        });
         root.addEventListener("click", function (event) {
             var edit = event.target.closest("[data-admin-edit]");
             if (edit) {
@@ -1491,7 +1539,7 @@
             categories.map(function (category) {
                 return '<label class="restaurant-category-option"><input type="checkbox" name="venueCategory" value="' + category.id + '"><span>' + category.label + '</span></label>';
             }).join(""),
-            '</div><p id="venueCategoryHelp">업체명·대표 메뉴로 자동 분류합니다. 한 가게가 여러 종류에 포함될 수 있으며, 선택한 종류 중 하나에 해당하면 표시합니다.</p>',
+            '</div><p id="venueCategoryHelp">관리자가 지정한 음식 종류를 우선 적용하며, 미지정 가게는 업체명·대표 메뉴로 자동 분류합니다. 선택한 종류 중 하나에 해당하면 표시합니다.</p>',
             '<button class="restaurant-category-done" type="button" data-category-close>선택 완료</button>',
             '</fieldset></details></div>'
         ].join("");
