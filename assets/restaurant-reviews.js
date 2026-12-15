@@ -57,6 +57,13 @@
         }
     }
     function focusTitle() { requestAnimationFrame(function () { heading.focus({ preventScroll: true }); }); }
+    function syncViewport() {
+        if (!dialog || !dialog.open) return;
+        var viewport = window.visualViewport, height = viewport ? viewport.height : window.innerHeight;
+        var bottom = viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
+        dialog.style.setProperty("--rr-mobile-height", Math.floor(height * 0.92) + "px");
+        dialog.style.setProperty("--rr-keyboard-offset", Math.round(bottom) + "px");
+    }
     function ensureDialog() {
         if (dialog) return;
         dialog = document.createElement("dialog");
@@ -146,7 +153,7 @@
         if (!venues.has(id) || busy) return;
         ensureDialog(); active = venues.get(id); opener = button || opener; includeHidden = false;
         heading.textContent = active.name; setMessage("");
-        if (!dialog.open) dialog.showModal(); document.body.setAttribute("data-review-open", "true"); focusTitle();
+        if (!dialog.open) dialog.showModal(); document.body.setAttribute("data-review-open", "true"); syncViewport(); focusTitle();
         var loaded = await loadFirst();
         if (loaded && afterLoginDraft && token() && ownReady) { beginWrite(); if (afterLoginDraft.draft) { draft = afterLoginDraft.draft; dirty = true; renderWrite(); } }
     }
@@ -248,6 +255,8 @@
         else if (dialog && dialog.open && !busy) loadFirst();
     });
     window.addEventListener("pagehide", function () { own = null; isAdmin = false; draft = null; dirty = false; items = []; if (dialog) { content.innerHTML = ""; footer.innerHTML = ""; if (dialog.open) dialog.close(); } });
+    window.addEventListener("resize", syncViewport);
+    if (window.visualViewport) { window.visualViewport.addEventListener("resize", syncViewport); window.visualViewport.addEventListener("scroll", syncViewport); }
     window.GoyoungoReviews = {
         buttonHtml: function (item) { return '<button class="venue-reviews-button" type="button" data-no-page-edit data-venue-reviews="' + esc(item.id) + '" aria-label="' + esc(item.name) + ' 후기 보기">후기 보기 <span data-review-count="' + esc(item.id) + '" hidden></span></button>'; },
         mount: function (config) {

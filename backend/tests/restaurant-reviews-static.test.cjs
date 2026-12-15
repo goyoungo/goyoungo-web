@@ -11,7 +11,7 @@ test('11개 맛집 페이지에만 후기 모듈을 연결하고 기존 루트 �
  assert.equal(files.length,11);
  for(const file of files){
   const html=read('snowbro/'+file);
-  assert.match(html,/restaurant-reviews\.css\?v=20261215-reviews1/);
+  assert.match(html,/restaurant-reviews\.css\?v=20261215-reviews2/);
   assert.ok(html.indexOf('/assets/restaurant-reviews.js?')<html.indexOf('/assets/site.js?'));
   assert.match(read(file),/http-equiv="refresh"/);
  }
