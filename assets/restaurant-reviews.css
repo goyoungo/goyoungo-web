@@ -1,0 +1,87 @@
+@font-face {
+    font-family: "Goyoungo Review Pretendard";
+    font-style: normal;
+    font-weight: 45 920;
+    font-display: swap;
+    src: url("fonts/PretendardVariable.woff2") format("woff2");
+}
+.venue-reviews-button { min-height: 36px; margin-top: 6px; padding: 6px 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); font-family: "Goyoungo Review Pretendard", sans-serif; font-size: 10pt; font-weight: 700; line-height: 1.5; cursor: pointer; white-space: nowrap; }
+.venue-reviews-button:hover { background: var(--accent); color: var(--accent-text); }
+.venue-reviews-button span { font-variant-numeric: tabular-nums; }
+.venue-score .venue-reviews-button { margin-left: auto; margin-top: 0; }
+body[data-review-open] { overflow: hidden; }
+.restaurant-review-dialog { --rr-copy: 10pt; margin: auto; padding: 0; width: min(600px, calc(100vw - 40px)); max-height: calc(100dvh - 56px); border: 1px solid var(--line-strong); border-radius: 0; overflow: visible; background: var(--surface); color: var(--text); box-shadow: var(--shadow); font-family: "Goyoungo Review Pretendard", sans-serif; font-size: var(--rr-copy); font-synthesis: none; line-height: 1.7; word-break: keep-all; -webkit-font-smoothing: antialiased; }
+.restaurant-review-dialog::backdrop { background: rgb(20 16 12 / 60%); backdrop-filter: blur(3px); }
+.restaurant-review-dialog * { box-sizing: border-box; }
+.restaurant-review-dialog [hidden] { display: none !important; }
+.restaurant-review-dialog button, .restaurant-review-dialog input, .restaurant-review-dialog textarea { font-family: inherit; }
+.restaurant-review-dialog button { cursor: pointer; touch-action: manipulation; border-radius: 0; }
+.restaurant-review-dialog button:disabled { cursor: default; opacity: .55; }
+.restaurant-review-dialog :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.restaurant-review-dialog h2:focus-visible { outline: none; }
+.rr-shell { display: flex; flex-direction: column; max-height: calc(100dvh - 58px); overflow: hidden; }
+.rr-handle { display: none; }
+.rr-head { flex: none; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 24px 28px 20px; border-bottom: 1px solid var(--line); }
+.rr-kicker { margin: 0 0 6px; font-size: 10pt; font-weight: 750; color: var(--accent); }
+.restaurant-review-dialog .rr-head h2 { margin: 0; color: var(--text); font-size: 15pt; line-height: 1.4; letter-spacing: -.035em; }
+.rr-head #restaurantReviewDescription { margin: 7px 0 0; font-size: 10pt; color: var(--muted); }
+.rr-close { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 24px; line-height: 1; }
+.rr-close:hover { background: var(--surface-2); }
+.rr-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 28px; scrollbar-gutter: stable; }
+.rr-status { flex: none; margin: 12px 28px 0; font-size: 10pt; color: var(--accent); overflow-wrap: anywhere; }
+.rr-summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 20px 0 8px; color: var(--muted); font-size: 10pt; }
+.rr-summary strong { font-size: 12pt; color: var(--text); }
+.rr-summary strong span { color: var(--accent); }
+.rr-review { padding: 20px 0; border-bottom: 1px solid var(--line); }
+.rr-review:last-child { border-bottom: 0; }
+.rr-hidden { border-left: 2px solid var(--accent); padding-left: 12px; }
+.rr-review-head { display: flex; gap: 12px; align-items: center; }
+.rr-avatar { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border: 1px solid var(--line); background: var(--surface-2); font-size: 10pt; font-weight: 750; color: var(--muted); }
+.rr-author { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 10pt; font-weight: 700; overflow-wrap: anywhere; }
+.rr-tag { padding: 1px 6px; background: var(--accent-soft); color: var(--accent); font-size: 9pt; line-height: 1.6; font-weight: 650; }
+.rr-date { margin: 2px 0 0; font-size: 10pt; color: var(--muted); }
+.rr-text { margin: 13px 0 0; font-size: 10pt; line-height: 1.85; white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere; }
+.rr-actions { display: flex; gap: 16px; margin-top: 10px; flex-wrap: wrap; }
+.rr-text-button { min-height: 36px; padding: 5px 0; border: 0; background: transparent; color: var(--muted); font-size: 10pt; text-decoration: underline; text-underline-offset: 3px; }
+.rr-text-button:hover { color: var(--accent); }
+.rr-footer { flex: none; padding: 16px 28px 20px; border-top: 1px solid var(--line); background: var(--surface); }
+.rr-primary, .rr-secondary, .rr-kakao { width: 100%; min-height: 50px; display: flex; align-items: center; justify-content: center; padding: 11px 15px; border: 1px solid var(--accent); font-size: 10.5pt; line-height: 1.6; font-weight: 750; }
+.rr-primary { background: var(--accent); color: var(--accent-text); }
+.rr-primary:hover { filter: brightness(.96); }
+.rr-secondary { background: transparent; border-color: var(--line-strong); color: var(--text); }
+.rr-secondary:hover { background: var(--surface-2); }
+.rr-footer-note { margin: 8px 0 0; text-align: center; color: var(--muted); font-size: 10pt; }
+.rr-more { margin: 15px 0 22px; }
+.rr-empty { padding: 32px 0; color: var(--muted); text-align: center; }
+.rr-empty strong { color: var(--text); display: block; font-size: 12pt; }
+.rr-empty p { font-size: 10pt; margin: 8px 0 20px; }
+.rr-write-intro { margin: 22px 0 18px; color: var(--text); font-size: 10pt; font-weight: 750; }
+.rr-write-intro span { display: block; margin-top: 5px; color: var(--muted); font-weight: 400; }
+.rr-field { display: block; margin-bottom: 20px; }
+.rr-field > span { display: block; margin-bottom: 8px; font-size: 10pt; font-weight: 700; }
+.rr-field em { margin-left: 4px; color: var(--muted); font-style: normal; font-weight: 400; }
+.rr-input { width: 100%; min-width: 0; padding: 12px; border: 1px solid var(--line-strong); border-radius: 0; background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.65; }
+textarea.rr-input { min-height: 180px; resize: vertical; word-break: normal; }
+.rr-field small { display: block; margin-top: 7px; font-size: 10pt; color: var(--muted); }
+.rr-field .rr-counter { display: flex; justify-content: space-between; gap: 12px; }
+.rr-note { margin: 12px 0 20px; font-size: 10pt; color: var(--muted); }
+.rr-form-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+.rr-login, .rr-confirm { padding: 28px 0; }
+.rr-login h3, .rr-confirm h3 { margin: 0 0 12px; color: var(--text); font-size: 14pt; line-height: 1.5; }
+.rr-login p, .rr-confirm p { margin: 0 0 22px; color: var(--muted); font-size: 10pt; }
+.rr-kakao { border-color: #c5b300; background: #fee500; color: #191919; }
+.rr-confirm .rr-secondary { margin-top: 10px; }
+.rr-admin-switch { display: flex; align-items: center; gap: 9px; padding: 8px 0; color: var(--muted); font-size: 10pt; }
+.rr-admin-switch input { width: 18px; height: 18px; accent-color: var(--accent); }
+@media (max-width: 700px) {
+    .venue-score .venue-reviews-button { min-height: 44px; margin-left: 0; }
+}
+@media (max-width: 600px) {
+    .restaurant-review-dialog { inset: auto 0 0; margin: 0; width: 100%; max-height: 92dvh; border-left: 0; border-right: 0; border-bottom: 0; border-radius: 18px 18px 0 0; }
+    .rr-shell { max-height: calc(92dvh - 2px); }
+    .rr-handle { width: 36px; height: 4px; flex: none; display: block; align-self: center; margin: 10px 0 0; background: var(--line); border-radius: 4px; }
+    .rr-head { padding: 17px 22px 18px; }
+    .rr-content { padding: 0 22px; }
+    .rr-status { margin-left: 22px; margin-right: 22px; }
+    .rr-footer { padding: 15px 22px max(18px, env(safe-area-inset-bottom)); }
+}

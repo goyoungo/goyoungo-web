@@ -32,6 +32,34 @@
 
 `/snowbro/board-size.html`의 페이지 수정값 조회는 공개 `/page-overrides` 경로를 사용하더라도 관리자 인증을 요구합니다. 이 외 공개 페이지의 수정값은 기존처럼 비로그인 조회할 수 있습니다.
 
+## 업체별 방문 후기
+
+- `GET /review-counts?venueIds=...`: 최대 50개 업체의 공개 후기 수 조회.
+- `GET /reviews/{venueId}`: 비로그인 공개 목록. 최신 작성순 20개씩, `nextCursor`가 있으면 `?cursor=...`로 다음 페이지 조회.
+- `GET /reviews/{venueId}/me`: 카카오 로그인 계정의 내 후기 및 관리자 여부. 숨김 상태도 본인에게만 반환하며 `private, no-store`.
+- `PUT /reviews/{venueId}`: 계정당 업체별 후기 1개 작성·수정. 본문은 `authorAlias`(1~24자), `visitDate`(선택), `body`(10~500자), `expectedVersion`(신규 0, 수정은 현재 버전).
+- `DELETE /reviews/{venueId}`: 내 후기 삭제. 본문에 현재 `expectedVersion` 필요.
+- `GET /admin/reviews/{venueId}`: 서버에서 확인된 관리자만 숨긴 후기를 포함한 목록 조회.
+- `PUT /admin/reviews/{venueId}/{reviewId}`: 관리자 숨김/공개. 본문은 `hidden`(불리언), `expectedVersion`.
+
+카카오 계정번호와 토큰은 공개 응답에 포함하지 않는다. 별명은 이용자가 직접 입력하는 공개용 이름이며 신원 인증 배지가 아니다.
+계정 식별자는 기존 HMAC 비밀로 서버에서 파생한다. 공개 후기 ID는 별도의 무작위 값으로, 다른 업체의 같은 작성자를 연결하는 식별자로 사용하지 않는다.
+후기 본문은 문자열로 보관하고 브라우저에서 HTML 이스케이프·줄바꿈 보존을 적용한다. 방문일과 일일 저장 제한의 날짜는 한국 시간 기준이다.
+
+데이터는 기존 테이블 내 별도 키(`REVIEW#...`, `MY_REVIEW#...`, `REVIEW_STATS`, `REVIEW_MODERATION#...`)에 저장한다.
+기존 `SUMMARY`, `USER#...` 투표 키, `DETAIL_OVERRIDE` 업체 정보는 수정하지 않는다.
+생성·삭제·숨김/공개 및 집계는 트랜잭션으로 함께 처리하며 버전 조건으로 동시 수정의 덮어쓰기를 방지한다.
+숨긴 후기는 공개 목록과 집계에서 제외된다. 작성자가 수정하거나 삭제 후 새로 써도 관리자의 숨김 상태를 우회할 수 없다.
+관리자 숨김/공개는 본문 없는 `REVIEW_AUDIT#...` 기록을 남긴다. 본인 삭제 시 후기와 본인 포인터를 삭제하며 기존 감사 이력·백업은 별도 보관 정책을 따른다.
+저장은 3초 간격 및 계정당 한국 날짜 기준 하루 20회로 제한한다. 본인 삭제는 이 제한으로 막지 않는다.
+
+화면은 기존 11개 스키장 맛집 표/모바일 카드에 버튼만 추가한다. 후기 창은 PC 중앙 모달, 모바일 하단 시트이며
+Pretendard 10pt를 후기 영역에만 적용한다. 입력창은 16px을 유지한다. 실제 글꼴 및 SIL OFL 라이선스는 `assets/fonts/`에 함께 제공한다.
+카카오 로그인 화면을 열기 전에 네이티브 후기창을 닫아 상단 레이어 충돌을 피하고, 로그인 후 원래 업체의 작성창으로 돌아온다.
+로컬 `?preview=1`은 조회·저장을 하지 않는다. 운영 데이터에 샘플 후기를 자동 추가하지 않는다.
+
+검증: `node --test backend/tests/restaurant-reviews.test.cjs backend/tests/restaurant-reviews-static.test.cjs`
+
 ## 시즌방 게시판
 
 - 모집 목적·스키장·시즌·이용 형태·상태·대표 시즌 비용으로 필터링합니다. 완료 글은 항상 뒤로 정렬하고, 상태가 같으면 최근 수정순으로 표시합니다.

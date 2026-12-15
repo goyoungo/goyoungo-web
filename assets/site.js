@@ -1472,9 +1472,10 @@
     }
 
     function restaurantRow(item, sectionId) {
+        var reviewButton = window.GoyoungoReviews ? window.GoyoungoReviews.buttonHtml(item) : "";
         return [
             '<tr' + restaurantDataAttributes(item, sectionId) + '>',
-            '<td class="venue-name"><span>' + esc(item.name) + "</span>" + adminActionsHtml(item) + "</td>",
+            '<td class="venue-name"><span>' + esc(item.name) + "</span>" + adminActionsHtml(item) + reviewButton + "</td>",
             '<td class="menu-cell">' + tagsHtml(item.menus) + "</td>",
             '<td class="address-cell">' + restaurantAddressHtml(item) + "</td>",
             '<td class="phone-cell">' + phoneLink(item.phone) + "</td>",
@@ -1486,6 +1487,7 @@
     }
 
     function restaurantCard(item, sectionId) {
+        var reviewButton = window.GoyoungoReviews ? window.GoyoungoReviews.buttonHtml(item) : "";
         var meta = "";
         if (item.address || item.driveMinutes) {
             meta += '<p class="venue-address-line"><span aria-hidden="true">📍</span><span>' +
@@ -1499,7 +1501,7 @@
             '<div class="venue-card-heading"><h3>' + esc(item.name) + "</h3>" + adminActionsHtml(item) + "</div>",
             tagsHtml(item.menus),
             '<div class="venue-meta">' + meta + "</div>",
-            '<div class="venue-score">' + scoreHtml(item) + "</div>",
+            '<div class="venue-score">' + scoreHtml(item) + reviewButton + "</div>",
             "</article>"
         ].join("");
     }
@@ -1845,6 +1847,9 @@
         bindAdminControls();
         setAdminUi(adminState.isAdmin);
         if (total) bindVenueVoting(page);
+        if (window.GoyoungoReviews) window.GoyoungoReviews.mount({
+            root: root, items: restaurantItems(page), apiUrl: voteApiUrl, preview: localPreview
+        });
     }
 
     async function loadMarketCollection(page) {
