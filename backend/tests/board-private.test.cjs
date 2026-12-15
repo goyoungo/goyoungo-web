@@ -63,4 +63,13 @@ test("공개 배포에는 서버·테스트·문서를 포함하지 않고 계�
     assert.ok(!publicScript.includes("styleRules"));
     assert.ok(!fs.readFileSync(path.join(output, "sitemap.xml"), "utf8").includes("board-size"));
     assert.match(fs.readFileSync(path.join(output, "snowbro/board-size.html"), "utf8"), /noindex, nofollow, noarchive/);
+    for (const name of ["index.html", "goyoungo-building-story.html"]) {
+        const source = fs.readFileSync(path.join(output, "blog", name), "utf8");
+        assert.match(source, /noindex, nofollow, noarchive/);
+        assert.ok(!source.includes('class="post-content"'));
+        assert.ok(!source.includes('class="article-card"'));
+        assert.ok(!source.includes("흩어진 취미 정보, 직접 사이트를 만들어보자"));
+        assert.ok(!source.includes("BlogPosting"));
+    }
+    assert.ok(!fs.readFileSync(path.join(output, "sitemap.xml"), "utf8").includes("/blog/"));
 });

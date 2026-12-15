@@ -28,6 +28,7 @@
 
     function normalizePagePath(value) {
         var path = String(value || "/").replace(/\/{2,}/g, "/");
+        if (path === "/blog") path = "/blog/";
         if (/\/index\.html$/i.test(path)) {
             path = path.slice(0, -10) || "/";
         }
@@ -331,6 +332,14 @@
         if (!isAdmin) {
             editing = false;
             clearLinkSelection();
+            if (document.body.hasAttribute("data-private-blog")) {
+                overrideReadSequence += 1;
+                overrides = {};
+                baselineByKey.clear();
+                baselineLinkByKey.clear();
+                syncPathByKey.clear();
+                touchedKeys.clear();
+            }
         }
         document.body.toggleAttribute("data-page-admin", isAdmin);
         if (toolbar) toolbar.hidden = !isAdmin;
@@ -507,6 +516,7 @@
         try {
             var token = authToken();
             var targetPaths = Array.from(new Set([pagePath].concat(Array.from(syncPathByKey.values())))).filter(function (targetPath) {
+                if (targetPath.indexOf("/blog/") === 0 && !(isAdmin && token)) return false;
                 return targetPath !== pagePath || !document.body.hasAttribute("data-page-admin-only") || (isAdmin && token);
             });
             var payloads = await Promise.all(targetPaths.map(function (targetPath) {
@@ -535,6 +545,7 @@
             var payload = await requestJson("/admin/me", {
                 headers: { Authorization: "Bearer " + token }
             });
+            if (token !== authToken()) return;
             setAdmin(payload.isAdmin === true);
         } catch (error) {
             setAdmin(false);
@@ -576,6 +587,11 @@
     });
 
     createToolbar();
+    document.addEventListener("goyoungo:privatecontentready", function () {
+        processEditableContent(editRoot);
+        loadOverrides();
+        refreshAdminStatus();
+    });
     processEditableContent(editRoot);
     observeContent();
     loadOverrides();

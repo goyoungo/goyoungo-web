@@ -89,6 +89,14 @@ Resources:
                   - s3:GetObject
                   - s3:PutObject
                 Resource: !Sub "${SeasonPhotoBucket.Arn}/season-photos/*"
+        - PolicyName: PrivateBlogAccess
+          # Private blog source is never bundled with public static files.
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub "${SeasonPhotoBucket.Arn}/private-blog/*"
         - PolicyName: VoteTableAccess
           PolicyDocument:
             Version: "2012-10-17"
@@ -1180,7 +1188,7 @@ Resources:
             const pagePath = validatePagePath(
               event.queryStringParameters && event.queryStringParameters.pagePath
             );
-            if (pagePath === "/snowbro/board-size.html") await verifiedAdmin(event);
+            if (pagePath === "/snowbro/board-size.html" || pagePath.startsWith("/blog/")) await verifiedAdmin(event);
             const result = await documentClient.send(new GetCommand({
               TableName: tableName,
               Key: { pk: pagePk(pagePath), sk: "CONTENT_OVERRIDE" },
@@ -1192,6 +1200,29 @@ Resources:
               fields: item.fields || {},
               updatedAt: item.updatedAt || null
             });
+          }
+
+          async function readPrivateBlog(event) {
+            await verifiedAdmin(event);
+            const pagePath = validatePagePath(event.queryStringParameters && event.queryStringParameters.pagePath);
+            const keys = { "/blog/": "index.html", "/blog/goyoungo-building-story.html": "goyoungo-building-story.html" };
+            if (!Object.hasOwn(keys, pagePath)) throw new HttpError(404, "블로그 페이지를 찾을 수 없습니다.");
+            let object;
+            try {
+              object = await s3Client.send(new GetObjectCommand({ Bucket: photoBucket, Key: "private-blog/" + keys[pagePath] }));
+            } catch (error) {
+              if (error.name === "NoSuchKey") throw new HttpError(404, "블로그 페이지를 찾을 수 없습니다.");
+              throw error;
+            }
+            if (object.ContentLength > 256 * 1024) throw new HttpError(413, "블로그 페이지가 너무 큽니다.");
+            const source = await object.Body.transformToString("utf-8");
+            const main = source.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+            const title = source.match(/<title>([^<]*)<\/title>/i);
+            if (!main || !title || /<script\b/i.test(main[1])) throw new HttpError(500, "블로그 페이지를 불러오지 못했습니다.");
+            const result = response(200, { pagePath, title: title[1], html: main[1] });
+            result.headers["cache-control"] = "private, no-store";
+            result.headers["x-robots-tag"] = "noindex, nofollow, noarchive";
+            return result;
           }
 
           async function writePageOverrides(event) {
@@ -1440,6 +1471,9 @@ Resources:
               if (method === "GET" && event.rawPath === "/admin/tools/board-size") {
                 return await readAdminBoardSize(event);
               }
+              if (method === "GET" && event.rawPath === "/admin/blog") {
+                return await readPrivateBlog(event);
+              }
               if (method === "GET" && /^\/admin\/restaurants\/[^/]+\/history$/.test(event.rawPath || "")) {
                 return await readRestaurantHistory(event);
               }
@@ -1539,6 +1573,16 @@ Resources:
     Properties:
       ApiId: !Ref VoteApi
       RouteKey: "GET /admin/tools/board-size"
+      Target: !Join
+        - /
+        - - integrations
+          - !Ref VoteIntegration
+
+  ReadPrivateBlogRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref VoteApi
+      RouteKey: "GET /admin/blog"
       Target: !Join
         - /
         - - integrations

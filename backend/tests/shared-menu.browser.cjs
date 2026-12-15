@@ -33,6 +33,11 @@ const { chromium } = require(process.env.GOYOUNGO_PLAYWRIGHT_ROOT || "playwright
         const url = new URL(request.url());
         if (url.hostname === "ndx4bl2obl.execute-api.ap-northeast-3.amazonaws.com") {
             if (url.pathname === "/admin/me") return route.fulfill({ json: { isAdmin: admin } });
+            if (url.pathname === "/admin/blog") {
+                const pagePath = url.searchParams.get("pagePath");
+                const source = require("./blog-fixtures.cjs")[pagePath === "/blog/" ? "index.html" : "goyoungo-building-story.html"];
+                return route.fulfill({ status: admin ? 200 : 403, json: admin ? { pagePath, title: "비공개 테스트 글", html: source.match(/<main>([\s\S]*)<\/main>/)[1] } : { message: "관리자 전용" } });
+            }
             if (url.pathname === "/page-overrides") {
                 const pagePath = url.searchParams.get("pagePath");
                 return route.fulfill({ json: { pagePath, fields: records.get(pagePath) || {} } });

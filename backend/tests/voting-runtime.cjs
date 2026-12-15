@@ -25,7 +25,7 @@ function lambdaHarness(userId = "1", options = {}) {
             if (command instanceof PutObjectCommand) { objects.set(command.input.Key, command.input); return {}; }
             const object = objects.get(command.input.Key);
             if (!object) throw Object.assign(new Error("missing"), { name: "NoSuchKey" });
-            return { ContentLength: object.Body.length, Body: { transformToByteArray: async () => object.Body } };
+            return { ContentLength: object.Body.length, Body: { transformToByteArray: async () => object.Body, transformToString: async () => object.Body.toString("utf8") } };
         }
     }
     const sandbox = {
